@@ -280,6 +280,16 @@
       background: var(--brand-gold);
     }
 
+    /* When promotions are active, place the banner below the fixed navigation. */
+    body.has-promotions .promo-slider {
+      margin-top: calc(var(--sticky-nav-height, 0px) + 12px);
+    }
+
+    body.has-promotions #suggestionBox,
+    body.has-promotions #catalog {
+      margin-top: 0;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       .announcement-ticker-track { animation: none; }
     }
@@ -1484,11 +1494,13 @@
   <script>
     const API_URL = "https://stockcare-bot.zbabelm.workers.dev";
 
-    // Add or remove promotional images here. Use publicly accessible image URLs.
+    // Add promotional images here. Upload each image beside this HTML file in GitHub.
+    // The filename below must match the uploaded image filename exactly.
     // Optional link sends the customer to a page when the banner is tapped.
-    // Example: { image: "https://your-image-url.jpg", link: "https://example.com" }
     const PROMOTIONAL_BANNERS = [
-      { image: "babelogo.jpg", link: "" }
+      { image: "banner1.jpg", link: "", alt: "Babel Pharmacy promotion" }
+      // Add more banners like this (remove the //):
+      // ,{ image: "banner2.jpg", link: "", alt: "Babel Pharmacy promotion" }
     ];
     const PROMO_AUTO_SLIDE_MS = 4500;
 
@@ -1506,14 +1518,25 @@
       const banners = PROMOTIONAL_BANNERS.filter(item => item && item.image && item.image.trim());
       if (!banners.length) {
         slider.style.display = 'none';
+        document.body.classList.remove('has-promotions');
         if (promoSlideTimer) clearInterval(promoSlideTimer);
         return;
       }
 
+      document.body.classList.add('has-promotions');
       activePromoIndex = (index + banners.length) % banners.length;
       const banner = banners[activePromoIndex];
       const hasLink = !!(banner.link && banner.link.trim());
       const targetImage = hasLink ? linkedImg : plainImg;
+      targetImage.onerror = () => {
+        slider.style.display = 'none';
+        document.body.classList.remove('has-promotions');
+        console.error('Promotional image could not be loaded:', banner.image);
+      };
+      targetImage.onload = () => {
+        slider.style.display = 'block';
+        document.body.classList.add('has-promotions');
+      };
       targetImage.src = banner.image.trim();
       targetImage.alt = banner.alt || 'Babel Pharmacy promotion';
       linkedImage.href = hasLink ? banner.link.trim() : '#';
