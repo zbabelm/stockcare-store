@@ -228,13 +228,29 @@
     .promo-slider {
       display: none;
       position: relative;
+      isolation: isolate;
       width: 100%;
       max-width: 100%;
-      height: clamp(72px, 18vw, 110px);
+      height: clamp(68px, 16vw, 100px);
       margin: 12px 0 4px;
       overflow: hidden;
       border-radius: 0;
       background: #e8f2ef;
+    }
+
+    /* Fill the full banner with a softly blurred copy of the promotion. */
+    .promo-slider::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      z-index: 0;
+      background-image: var(--promo-bg-image);
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      filter: blur(14px);
+      transform: scale(1.06);
+      opacity: 0.9;
     }
 
     .promo-slide-link {
@@ -246,6 +262,7 @@
     .promo-slide-image {
       position: absolute;
       inset: 0;
+      z-index: 1;
       display: block;
       width: auto;
       height: auto;
@@ -1388,9 +1405,9 @@
   <!-- Promotional images are configured in PROMOTIONAL_BANNERS below. -->
   <section id="promoSlider" class="promo-slider" aria-label="Pharmacy promotions">
     <a id="promoSlideLink" class="promo-slide-link" href="#" target="_blank" rel="noopener" style="display:none;">
-      <img id="promoSlideImage" class="promo-slide-image" src="Babel Pharmacy high resolution(1).png" alt="Babel Pharmacy promotion">
+      <img id="promoSlideImage" class="promo-slide-image" src="babelogo.jpg" alt="Babel Pharmacy promotion">
     </a>
-    <img id="promoSlideImageNoLink" class="promo-slide-image" src="Babel Pharmacy high resolution(1).png" alt="Babel Pharmacy promotion" style="display:none;">
+    <img id="promoSlideImageNoLink" class="promo-slide-image" src="babelogo.jpg" alt="Babel Pharmacy promotion" style="display:none;">
     <div id="promoDots" class="promo-dots" aria-label="Choose promotion"></div>
   </section>
 
@@ -1529,6 +1546,7 @@
       document.body.classList.add('has-promotions');
       activePromoIndex = (index + banners.length) % banners.length;
       const banner = banners[activePromoIndex];
+      slider.style.setProperty('--promo-bg-image', `url("${banner.image.trim()}")`);
       const hasLink = !!(banner.link && banner.link.trim());
       const targetImage = hasLink ? linkedImg : plainImg;
       targetImage.onerror = () => {
