@@ -185,6 +185,105 @@
       box-shadow: 0 0 0 3px rgba(5, 92, 78, 0.12);
     }
 
+    /* Compact scrolling announcement inside the sticky header */
+    .announcement-ticker {
+      height: 30px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background: var(--primary);
+      color: #ffffff;
+      border-bottom: 1px solid rgba(222,157,35,0.65);
+      white-space: nowrap;
+    }
+
+    .announcement-ticker-track {
+      display: inline-flex;
+      align-items: center;
+      width: max-content;
+      min-width: 100%;
+      animation: announcement-scroll 22s linear infinite;
+      will-change: transform;
+    }
+
+    .announcement-ticker:hover .announcement-ticker-track {
+      animation-play-state: paused;
+    }
+
+    .announcement-ticker-text {
+      display: inline-block;
+      padding-right: 42px;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1px;
+    }
+
+    @keyframes announcement-scroll {
+      from { transform: translateX(100%); }
+      to { transform: translateX(-100%); }
+    }
+
+    /* Optional promotional image area. It stays outside the sticky header. */
+    .promo-slider {
+      display: none;
+      position: relative;
+      width: calc(100% - 32px);
+      margin: 12px 16px 4px;
+      overflow: hidden;
+      border-radius: 12px;
+      background: #e8f2ef;
+      aspect-ratio: 16 / 6;
+      min-height: 105px;
+      max-height: 190px;
+    }
+
+    .promo-slide-link,
+    .promo-slide-image {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .promo-slide-image {
+      position: absolute;
+      inset: 0;
+      object-fit: cover;
+    }
+
+    .promo-dots {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 8px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      z-index: 2;
+    }
+
+    .promo-dot {
+      width: 7px;
+      height: 7px;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.65);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+      cursor: pointer;
+    }
+
+    .promo-dot.active {
+      width: 18px;
+      border-radius: 8px;
+      background: var(--brand-gold);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .announcement-ticker-track { animation: none; }
+    }
+
    /* Categories Container */
 .categories-container {
   display: flex;
@@ -1225,6 +1324,12 @@
 
   <!-- Sticky Top Section -->
   <div class="sticky-nav-wrapper">
+    <div class="announcement-ticker" aria-label="Pharmacy announcement">
+      <div class="announcement-ticker-track">
+        <span class="announcement-ticker-text">We do not deliver medicines that require a prescription.</span>
+        <span class="announcement-ticker-text" aria-hidden="true">We do not deliver medicines that require a prescription.</span>
+      </div>
+    </div>
     <div class="header">
       <div class="store-brand">
         <div class="store-title">
@@ -1264,6 +1369,15 @@
       </select>
     </div>
   </div>
+
+  <!-- Promotional images are configured in PROMOTIONAL_BANNERS below. -->
+  <section id="promoSlider" class="promo-slider" aria-label="Pharmacy promotions">
+    <a id="promoSlideLink" class="promo-slide-link" href="#" target="_blank" rel="noopener" style="display:none;">
+      <img id="promoSlideImage" class="promo-slide-image" src="" alt="Babel Pharmacy promotion">
+    </a>
+    <img id="promoSlideImageNoLink" class="promo-slide-image" src="" alt="Babel Pharmacy promotion" style="display:none;">
+    <div id="promoDots" class="promo-dots" aria-label="Choose promotion"></div>
+  </section>
 
   <div id="suggestionBox" class="suggestion-box"></div>
 
@@ -1369,7 +1483,73 @@
 
   <script>
     const API_URL = "https://stockcare-bot.zbabelm.workers.dev";
-    
+
+    // Add or remove promotional images here. Use publicly accessible image URLs.
+    // Optional link sends the customer to a page when the banner is tapped.
+    // Example: { image: "https://your-image-url.jpg", link: "https://example.com" }
+    const PROMOTIONAL_BANNERS = [
+      // { image: "", link: "" }
+    ];
+    const PROMO_AUTO_SLIDE_MS = 4500;
+
+    let activePromoIndex = 0;
+    let promoSlideTimer = null;
+
+    function showPromoSlide(index) {
+      const slider = document.getElementById('promoSlider');
+      const dots = document.getElementById('promoDots');
+      const linkedImage = document.getElementById('promoSlideLink');
+      const linkedImg = document.getElementById('promoSlideImage');
+      const plainImg = document.getElementById('promoSlideImageNoLink');
+      if (!slider || !dots || !linkedImage || !linkedImg || !plainImg) return;
+
+      const banners = PROMOTIONAL_BANNERS.filter(item => item && item.image && item.image.trim());
+      if (!banners.length) {
+        slider.style.display = 'none';
+        if (promoSlideTimer) clearInterval(promoSlideTimer);
+        return;
+      }
+
+      activePromoIndex = (index + banners.length) % banners.length;
+      const banner = banners[activePromoIndex];
+      const hasLink = !!(banner.link && banner.link.trim());
+      const targetImage = hasLink ? linkedImg : plainImg;
+      targetImage.src = banner.image.trim();
+      targetImage.alt = banner.alt || 'Babel Pharmacy promotion';
+      linkedImage.href = hasLink ? banner.link.trim() : '#';
+      linkedImage.style.display = hasLink ? 'block' : 'none';
+      plainImg.style.display = hasLink ? 'none' : 'block';
+      slider.style.display = 'block';
+
+      dots.innerHTML = '';
+      if (banners.length > 1) {
+        banners.forEach((item, dotIndex) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'promo-dot' + (dotIndex === activePromoIndex ? ' active' : '');
+          dot.setAttribute('aria-label', `Show promotion ${dotIndex + 1}`);
+          dot.addEventListener('click', () => {
+            showPromoSlide(dotIndex);
+            restartPromoTimer();
+          });
+          dots.appendChild(dot);
+        });
+      }
+    }
+
+    function restartPromoTimer() {
+      if (promoSlideTimer) clearInterval(promoSlideTimer);
+      const bannerCount = PROMOTIONAL_BANNERS.filter(item => item && item.image && item.image.trim()).length;
+      if (bannerCount > 1) {
+        promoSlideTimer = setInterval(() => showPromoSlide(activePromoIndex + 1), PROMO_AUTO_SLIDE_MS);
+      }
+    }
+
+    function initPromotionalBanners() {
+      showPromoSlide(0);
+      restartPromoTimer();
+    }
+
     const STANDALONE_CATEGORIES = [
       "Cosmetics", 
       "Baby Care", 
@@ -1385,6 +1565,8 @@
     }
 
     const telegramUserId = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : null;
+
+    initPromotionalBanners();
 
     function updateStickyNavHeight() {
       const nav = document.querySelector('.sticky-nav-wrapper');
