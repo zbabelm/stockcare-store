@@ -248,7 +248,10 @@
     .promo-slide-image {
       position: absolute;
       inset: 0;
-      object-fit: cover;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
     }
 
     .promo-dots {
@@ -1498,7 +1501,7 @@
     // The filename below must match the uploaded image filename exactly.
     // Optional link sends the customer to a page when the banner is tapped.
     const PROMOTIONAL_BANNERS = [
-      { image: "banner1.jpg", link: "", alt: "Babel Pharmacy promotion" }
+      { image: "babelogo.jpg", link: "", alt: "Babel Pharmacy promotion test" }
       // Add more banners like this (remove the //):
       // ,{ image: "banner2.jpg", link: "", alt: "Babel Pharmacy promotion" }
     ];
